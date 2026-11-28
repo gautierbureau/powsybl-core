@@ -99,6 +99,12 @@ public class SparseMatrix extends AbstractMatrix implements Serializable {
 
     private double rgrowthThreshold = SparseLUDecomposition.DEFAULT_RGROWTH_THRESHOLD;
 
+    /**
+     * The parameters of the KLU decompositions of the matrix, null for the defaults of the process. A setting of the
+     * decompositions rather than a part of the matrix: not serialized.
+     */
+    private transient KluParameters kluParameters;
+
     private int currentColumn = -1; // just for matrix filling
 
     /**
@@ -178,6 +184,19 @@ public class SparseMatrix extends AbstractMatrix implements Serializable {
 
     public void setRgrowthThreshold(double rgrowthThreshold) {
         this.rgrowthThreshold = rgrowthThreshold;
+    }
+
+    /** The parameters of the KLU decompositions of the matrix, null when they are the defaults of the process. */
+    public KluParameters getKluParameters() {
+        return kluParameters;
+    }
+
+    /**
+     * The parameters of the KLU decompositions created from now on, a copy of the given ones, or the defaults of the
+     * process when null.
+     */
+    public void setKluParameters(KluParameters kluParameters) {
+        this.kluParameters = kluParameters != null ? new KluParameters(kluParameters) : null;
     }
 
     /**
@@ -367,6 +386,7 @@ public class SparseMatrix extends AbstractMatrix implements Serializable {
         SparseMatrix result = times(rowCount, columnCount, columnStart, rowIndices.getData(), values.getData(),
                 other.rowCount, other.columnCount, other.columnStart, other.rowIndices.getData(), other.values.getData());
         result.setRgrowthThreshold(rgrowthThreshold);
+        result.setKluParameters(kluParameters);
         return result;
     }
 
@@ -389,6 +409,7 @@ public class SparseMatrix extends AbstractMatrix implements Serializable {
         SparseMatrix result = add(rowCount, columnCount, columnStart, rowIndices.getData(), values.getData(),
                 other.rowCount, other.columnCount, other.columnStart, other.rowIndices.getData(), other.values.getData(), alpha, beta);
         result.setRgrowthThreshold(rgrowthThreshold);
+        result.setKluParameters(kluParameters);
         return result;
     }
 
@@ -448,6 +469,7 @@ public class SparseMatrix extends AbstractMatrix implements Serializable {
         fillLastEmptyColumns();
         SparseMatrix transposed = transpose(rowCount, columnCount, columnStart, rowIndices.getData(), values.getData());
         transposed.setRgrowthThreshold(rgrowthThreshold);
+        transposed.setKluParameters(kluParameters);
         return transposed;
     }
 
