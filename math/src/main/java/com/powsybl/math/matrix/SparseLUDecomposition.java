@@ -47,9 +47,17 @@ class SparseLUDecomposition implements LUDecomposition {
 
     private void init(String id, SparseMatrix matrix) {
         Stopwatch stopwatch = Stopwatch.createStarted();
-        init(id, matrix.getColumnStart(), matrix.getRowIndices(), matrix.getValues());
+        KluParameters parameters = matrix.getKluParameters();
+        if (parameters == null) {
+            init(id, matrix.getColumnStart(), matrix.getRowIndices(), matrix.getValues());
+        } else {
+            initWithParameters(id, matrix.getColumnStart(), matrix.getRowIndices(), matrix.getValues(),
+                    parameters.getOrdering().ordinal(), parameters.isBtf(), parameters.getScale(), parameters.getTol(),
+                    parameters.getCheck().ordinal(), parameters.getRcondThreshold());
+        }
         stopwatch.stop();
-        LOGGER.debug("Sparse LU decomposition done in {} us", stopwatch.elapsed(TimeUnit.MICROSECONDS));
+        LOGGER.debug("Sparse LU decomposition done in {} us ({})", stopwatch.elapsed(TimeUnit.MICROSECONDS),
+                parameters != null ? parameters : "default KLU parameters");
     }
 
     private int getMatrixValueCount() {
@@ -58,6 +66,9 @@ class SparseLUDecomposition implements LUDecomposition {
     }
 
     private native void init(String id, int[] ap, int[] ai, double[] ax);
+
+    private native void initWithParameters(String id, int[] ap, int[] ai, double[] ax, int ordering, boolean btf, int scale,
+                                           double tol, int check, double rcondThreshold);
 
     private native void release(String id);
 
@@ -88,7 +99,7 @@ class SparseLUDecomposition implements LUDecomposition {
         double rgrowthThreshold = allowIncrementalUpdate ? matrix.getRgrowthThreshold() : 0;
         double rgrowth = update(id, matrix.getColumnStart(), matrix.getRowIndices(), matrix.getValues(), rgrowthThreshold);
         stopwatch.stop();
-        LOGGER.debug("Sparse LU decomposition updated (refactor rgrowth is {}, threshold is {}) in {} us",
+        LOGGER.debug("Sparse LU decomposition updated (refactorization measure is {}, rgrowth threshold is {}) in {} us",
                 rgrowth, rgrowthThreshold, stopwatch.elapsed(TimeUnit.MICROSECONDS));
     }
 
